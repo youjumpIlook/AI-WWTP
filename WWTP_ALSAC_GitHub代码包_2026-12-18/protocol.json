@@ -1,0 +1,216 @@
+{
+  "status": "E01_pass__E02_provisional_pass__E03_PI_provisional_pass__E04_Gymnasium_interface_provisional_pass__E04_SAC_shaped_TN_fail__E05_AL_SAC_workflow_pass_physical_performance_fail__formal_training_frozen",
+  "updated": "2026-12-16",
+  "platform": {
+    "python": "3.11",
+    "bsm2_python": "0.0.16",
+    "official_model_release": "https://github.com/wwtmodels/Benchmark-Simulation-Models/releases/download/BSM1_v1/BSM1.zip",
+    "reference_results": [
+      "Results/openloop_ss.pdf",
+      "Results/openloop_dyn.pdf",
+      "Results/closedloop_ss.pdf",
+      "Results/closedloop_dyn.pdf"
+    ]
+  },
+  "simulation_protocol": {
+    "openloop_steady_warmup_days": 200,
+    "steady_warmup_days": 500,
+    "steady_warmup_note": "Dynamic PI uses the official 500-day constant-influent warm-up. The separate E01 open-loop endpoint was independently accepted after 200 days; installed default reactor states are not steady states.",
+    "dynamic_integration_step_minutes": 1,
+    "evaluation_step_minutes": 15,
+    "evaluation_window_days": [7, 14],
+    "influent_interpolation": "linear on the integration grid, matching official openloop.mdl Interpolate=on",
+    "evaluation_hold": "zero-order hold",
+    "wet_weather_initialization": "500-day constant-influent stabilization followed by one shared 14-day dry-weather noisy initialization; dry, rain and storm then run independently for 14 days",
+    "effluent_limits_g_per_m3": {
+      "SNH": 4,
+      "TN": 18,
+      "TSS": 30,
+      "COD": 100,
+      "BOD5": 10
+    }
+  },
+  "acceptance": {
+    "E01_openloop_steady": {
+      "status": "PASS",
+      "rtol": 1e-5,
+      "atol": 1e-5,
+      "reference": "Official rounded values plus exact values from upstream tests/bsm1_ol_test.py"
+    },
+    "E02_openloop_dynamic": {
+      "status": "PASS_PROVISIONAL",
+      "continuous_rtol": 0.1,
+      "continuous_atol": "max(0.001, 1% of reference magnitude)",
+      "violation_duration_rtol": 0.1,
+      "violation_duration_atol_days": 0.25,
+      "note": "Project-level aggregate acceptance, not an official full-trajectory equivalence certificate. Final continuous-metric relative errors were below 2%."
+    },
+    "E03_PI_steady": {
+      "status": "PASS_PROVISIONAL",
+      "rtol": 0.002,
+      "atol": 0.001,
+      "required_local_corrections": [
+        "Accumulate PID integral and anti-windup states across steps",
+        "Use official BSM1 KLa3=KLa4=240 d^-1"
+      ]
+    },
+    "E03_PI_dynamic": {
+      "status": "PASS_PROVISIONAL",
+      "cases": {
+        "dry": {"status": "PASS_PROVISIONAL", "max_continuous_relative_error": 0.0043465424111216067},
+        "rain": {"status": "PASS_PROVISIONAL", "max_continuous_relative_error": 0.0047663724047246186},
+        "storm": {"status": "PASS_PROVISIONAL", "max_continuous_relative_error": 0.007030658483575011}
+      },
+      "metrics_per_case": 35,
+      "evaluation_samples_per_case": 672,
+      "continuous_rtol": 0.1,
+      "continuous_atol": "max(0.001, 1% of reference magnitude)",
+      "violation_duration_rtol": 0.1,
+      "violation_duration_atol_days": 0.25,
+      "required_local_corrections": [
+        "Accumulate PID integral and anti-windup states across steps",
+        "Use official BSM1 KLa3=KLa4=240 d^-1",
+        "Route SO5 and SNO2 to official noise columns 2 and 3 respectively",
+        "Use official SNO2 sensor maximum 20 g N/m3"
+      ],
+      "state_snapshot": "Plant, sensor, actuator and PID states; exact replay and chunked/continuous equivalence tests passed",
+      "results": "pi_dynamic_validation_results/",
+      "note": "All 35 reference metrics passed for each weather. Project-level aggregate acceptance, not an official full-trajectory equivalence certificate."
+    },
+    "E04_Gymnasium_interface": {
+      "status": "PASS_PROVISIONAL",
+      "contract": "environment_contract.json",
+      "unit_tests": 17,
+      "gymnasium_version": "1.2.2",
+      "action": "[-1,1]^4 maps to KLa3/KLa4/KLa5 [0,350] d^-1 and Qintr/Qin [0,5]",
+      "observation": "Eight raw channels with eight-frame stack; missing mode also returns aligned valid masks and missing ages",
+      "decision_interval_minutes": 15,
+      "integration_interval_minutes": 1,
+      "episode": "14 days, 1344 decisions, 20160 integration steps; time-limit truncation",
+      "reward": "Project physical choice: negative AE+PE kWh per 15-minute interval; not claimed as the paper's exact scaling",
+      "full_dry_pi_replay": "1344 decisions; all 35 E03 metrics bitwise equal; 672 evaluation samples; maximum absolute metric difference 0",
+      "results": "gym_validation_results/",
+      "training_started_at_interface_acceptance": false,
+      "subsequent_smoke_training": "E04_SAC_workflow_smoke"
+    },
+    "E04_SAC_workflow_smoke": {
+      "status": "PASS_WORKFLOW_SMOKE__POLICY_REJECTED_NOT_A_BASELINE",
+      "seed": 42,
+      "timesteps": 4096,
+      "gradient_updates": 3840,
+      "completed_episodes": 3,
+      "training_weather": "dry",
+      "evaluation": "Initial and short-trained policies evaluated independently on dry/rain/storm; six complete 14-day episodes with 672 evaluation samples each",
+      "model_save_reload": "PASS",
+      "replay_save_reload": "PASS; 4096 transitions",
+      "short_policy_baseline_accepted": false,
+      "short_policy_results": {
+        "dry": {"AE_plus_PE_kWh_d": 443.1708160177974, "SNH": 36.235352838564836, "TN": 38.12372223265992, "SNH_violation_days": 7.0, "TN_violation_days": 7.0},
+        "rain": {"AE_plus_PE_kWh_d": 519.6381944996806, "SNH": 27.210666857955736, "TN": 29.50301624279283, "SNH_violation_days": 7.0, "TN_violation_days": 6.59375},
+        "storm": {"AE_plus_PE_kWh_d": 475.82156823664803, "SNH": 31.61027297469324, "TN": 33.74403295574608, "SNH_violation_days": 7.0, "TN_violation_days": 6.739583333333333}
+      },
+      "decision": "Do not scale unconstrained energy-only SAC training. Freeze a water-quality-aware baseline objective and acceptance criteria before further training.",
+      "runtime": "Python 3.12.12, SB3 2.3.0, Gymnasium 0.29.1, Torch 2.8.0 CPU; all 17 interface tests passed under this runtime",
+      "results": "sac_smoke_results/",
+      "formal_multiseed_training": false
+    },
+    "E04_SAC_linear_violation_smoke_v1": {
+      "status": "PASS_WORKFLOW__FAIL_TN_FEASIBILITY__FORMAL_TRAINING_FROZEN",
+      "frozen_protocol": "sac_baseline_protocol.json",
+      "protocol_sha256": "8266614dc848781bb0fcab608dc71357f3657d9307cc5a23e7fd16203eefdc64",
+      "reward": "energy_reward - 100*max(SNH/4-1,0) - 100*max(TN/18-1,0)",
+      "seed": 42,
+      "timesteps": 4096,
+      "gradient_updates": 3840,
+      "model_and_replay_reload": "PASS",
+      "pre_training_tests": 21,
+      "evaluation_cases": 6,
+      "gate": "Every short-policy weather must have mean SNH<=4, mean TN<=18, SNH violation<=2 days and TN violation<=2 days",
+      "short_policy_results": {
+        "dry": {"AE_plus_PE_kWh_d": 4001.30623662186, "SNH": 2.7615339120909272, "TN": 19.353427219740365, "SNH_violation_days": 0.90625, "TN_violation_days": 4.864583333333333, "pass": false},
+        "rain": {"AE_plus_PE_kWh_d": 4345.542151187698, "SNH": 2.988671499791294, "TN": 17.23153993783111, "SNH_violation_days": 1.21875, "TN_violation_days": 3.625, "pass": false},
+        "storm": {"AE_plus_PE_kWh_d": 4208.704789061329, "SNH": 3.1420021623613894, "TN": 18.55307422092382, "SNH_violation_days": 1.53125, "TN_violation_days": 4.385416666666666, "pass": false}
+      },
+      "SNH_gate": "PASS in all three weather cases",
+      "TN_gate": "FAIL in all three weather cases",
+      "mechanistic_diagnostic": "Short-policy recycle ratio is about 0.25-0.27 with much lower Qintr and higher effluent nitrate than PI; consistent with insufficient denitrification recycle, not a standalone causal proof",
+      "decision": "No in-place weight retuning and no formal training. Any TN-differentiated objective requires a new separately named pre-frozen protocol.",
+      "results": "sac_shaped_smoke_results/"
+    },
+    "E05_AL_SAC_smoke_v1": {
+      "status": "PASS_WORKFLOW__FAIL_PHYSICAL_PERFORMANCE__FORMAL_TRAINING_FROZEN",
+      "frozen_protocol": "alsac_protocol.json",
+      "protocol_sha256": "51b19a1d76f2aac57b7411734f2f39947aa45f1aa1ae8a98d850ab9bd1708ba5",
+      "budget_calibration": "Complete 14-day dry PI Gymnasium-equivalent replay; raw gamma_c=0.90 discounted log-barrier return from decision zero; no normalization and margin multiplier 1.0",
+      "constraint_budget": {"d_SNH": 2.5918188233005015, "d_TN": 24.108194314322777},
+      "seed": 42,
+      "timesteps": 4096,
+      "gradient_updates": 3840,
+      "algorithm_unit_tests": 7,
+      "existing_regression_tests": 21,
+      "model_cost_critic_dual_and_replay_reload": "PASS",
+      "final_dual_variables": [295.8453479628101, 82.83470602557489],
+      "evaluation_cases": 6,
+      "short_policy_results": {
+        "dry": {"AE_plus_PE_kWh_d": 579.1360156799169, "SNH": 35.43069699380369, "TN": 37.48690679340677, "SNH_violation_days": 7.0, "TN_violation_days": 7.0, "discounted_cost_SNH": 2.206293932445906, "discounted_cost_TN": 27.19181836747326, "pass": false},
+        "rain": {"AE_plus_PE_kWh_d": 843.0240540678208, "SNH": 26.473410196965748, "TN": 29.150231807007856, "SNH_violation_days": 7.0, "TN_violation_days": 6.604166666666666, "pass": false},
+        "storm": {"AE_plus_PE_kWh_d": 695.845483614632, "SNH": 30.878798272823648, "TN": 33.26846352528474, "SNH_violation_days": 7.0, "TN_violation_days": 6.75, "pass": false}
+      },
+      "mechanistic_diagnostic": "Near-maximum aeration during the first 20 dry decisions is followed by sustained low aeration and water-quality collapse. Dry SNH discounted cost passes while long-window SNH fails, demonstrating that the gamma_c=0.90 budget is not a long-window compliance certificate.",
+      "decision": "Preserve the negative result and frozen protocol. No in-place budget, dual or reward retuning; no formal multiseed training and no qualified AL-SAC baseline.",
+      "results": "alsac_smoke_results/"
+    },
+    "constraint_budget": {"d_SNH": 2.5918188233005015, "d_TN": 24.108194314322777},
+    "constraint_budget_note": "E05 project budgets were calibrated only from the complete dry PI replay and frozen before AL-SAC training. They are not values reported by the original paper and do not guarantee long-window compliance."
+  },
+  "known_upstream_issues": [
+    "BSM1CL docstring warns that the closed loop is not validated.",
+    "bsm2-python 0.0.16 PID computes integral and anti-windup increments without accumulating them across steps.",
+    "BSM1CL uses BSM2-derived KLa3=KLa4=201.3015557168598 d^-1 instead of official BSM1 values of 240 d^-1.",
+    "Installed BSM1 reactor initial states default to ones and require constant-influent stabilization.",
+    "BSM1CL maps a single noise column to both SO5 and SNO2 sensors, unlike the official two-channel mapping.",
+    "BSM1CL sets the SNO2 sensor maximum to 10 instead of the official 20 g N/m3; this also halves the intended noise amplitude.",
+    "Numeric-timestep construction can leave a simtime/timesteps length edge case at the nominal final step; validation scripts stop before it."
+  ],
+  "training_seeds": [42, 43, 44, 45, 46],
+  "weather": ["dry", "rain", "storm"],
+  "training": {
+    "status": "E05_AL_SAC_WORKFLOW_PASS__PHYSICAL_PERFORMANCE_FAIL__FORMAL_MULTISEED_FROZEN",
+    "paper_source": "Sobhani et al. (2026), DOI 10.1016/j.eswa.2026.132705; local full text checked",
+    "paper_verified_hyperparameters": {
+      "actor_lr": 0.001,
+      "critic_lr": 0.001,
+      "dual_lr": 0.001,
+      "batch_size": 128,
+      "cost_gamma": 0.9,
+      "reward_gamma": "SB3 v2.3 default",
+      "hidden": [256, 256],
+      "activation": "ReLU",
+      "cost_critic_output": "linear",
+      "optimizer_and_entropy_schedule": "SB3 v2.3 defaults"
+    },
+    "project_provisional_not_paper": {
+      "reward": "negative AE+PE kWh per 15-minute decision interval",
+      "cost_epsilon": 0.001,
+      "cost_overflow_slope": 1.0,
+      "constraint_budget": {"d_SNH": 2.5918188233005015, "d_TN": 24.108194314322777}
+    },
+    "historical_proposals_not_frozen_not_paper_facts": {
+      "training_steps": 300000,
+      "actor_lr": 0.0003,
+      "critic_lr": 0.0003,
+      "dual_lr": 0.0001,
+      "gamma": 0.99,
+      "tau": 0.005,
+      "batch_size": 256,
+      "buffer_size": 1000000
+    },
+    "paper_unreported": [
+      "constraint budgets d_i",
+      "log-barrier epsilon and overflow slope",
+      "total training steps",
+      "exact reward implementation scaling"
+    ]
+  },
+  "training_status": "E05_AL_SAC_WORKFLOW_PASS__PHYSICAL_PERFORMANCE_FAIL__FORMAL_MULTISEED_FROZEN"
+}

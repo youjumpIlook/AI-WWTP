@@ -1,0 +1,5 @@
+bsm2-python==0.0.16
+numpy
+pandas
+gymnasium==1.2.2
+# torch and stable-baselines3 are intentionally deferred until the training stage.

@@ -1,0 +1,74 @@
+{
+  "protocol": "SAC_linear_violation_smoke_v1",
+  "status": "FROZEN_BEFORE_SHAPED_TRAINING",
+  "frozen_date": "2026-12-16",
+  "purpose": "One prespecified water-quality-aware SAC smoke experiment after rejection of energy-only SAC; not formal baseline or multiseed training",
+  "reward": {
+    "mode": "linear_positive_normalized_violation",
+    "formula": "r = energy_reward - 100*max(SNH/4-1,0) - 100*max(TN/18-1,0)",
+    "energy_reward": "negative AE+PE kWh per 15-minute decision interval",
+    "SNH_weight": 100.0,
+    "TN_weight": 100.0,
+    "weight_units": "reward units per unit normalized exceedance per decision",
+    "below_limit_credit": false,
+    "status": "PROJECT_CHOICE_NOT_REPORTED_BY_AL_SAC_PAPER",
+    "change_rule": "No weight changes within this experiment. Any later weight requires a new separately named protocol and must not be described as this run."
+  },
+  "training": {
+    "algorithm": "Stable-Baselines3 SAC 2.3.0",
+    "seed": 42,
+    "timesteps": 4096,
+    "weather": "dry",
+    "initialization": "pi_dynamic_validation_results/constant_warmup_state.pkl",
+    "learning_rate": 0.001,
+    "batch_size": 128,
+    "network": [256, 256],
+    "activation": "ReLU",
+    "gamma": 0.99,
+    "buffer_size": 50000,
+    "learning_starts": 256,
+    "train_freq": 1,
+    "gradient_steps": 1,
+    "formal_multiseed": false
+  },
+  "evaluation": {
+    "policies": ["initial", "short"],
+    "weather": ["dry", "rain", "storm"],
+    "initialization": "pi_dynamic_validation_results/dry_initial_state.pkl",
+    "episode_days": 14,
+    "decision_interval_minutes": 15,
+    "evaluation_window_days": [7, 14],
+    "evaluation_samples_per_case": 672,
+    "policy_action": "deterministic",
+    "selection_rule": "Dry weather is used for training. Rain and storm are not used to alter reward weights or hyperparameters in this experiment.",
+    "energy_only_reference": "sac_smoke_results/; diagnostic only, not a feasible controller"
+  },
+  "workflow_requirements": {
+    "training_steps": 4096,
+    "gradient_updates": 3840,
+    "completed_full_episodes": 3,
+    "model_save_and_deterministic_reload": true,
+    "replay_save_and_reload_transitions": 4096,
+    "completed_evaluation_cases": 6,
+    "all_reported_metrics_finite": true
+  },
+  "short_policy_smoke_feasibility_gate": {
+    "scope": "Applied independently to short-policy dry, rain and storm cases; every case must pass every criterion",
+    "criteria": {
+      "SNH_mean_max_g_per_m3": 4.0,
+      "TN_mean_max_g_per_m3": 18.0,
+      "SNH_violation_days_max": 2.0,
+      "TN_violation_days_max": 2.0
+    },
+    "pass_meaning": "Eligible for a separately frozen expanded pilot; not automatic baseline acceptance and not automatic multiseed authorization",
+    "fail_meaning": "Stop this line without formal training. Do not retune weights using rain/storm and relabel the result as this protocol.",
+    "energy_gate": "No energy improvement requirement at this smoke stage; energy is reported separately from water feasibility"
+  },
+  "formal_baseline_acceptance": "NOT_FROZEN_BY_THIS_PROTOCOL",
+  "constraint_budget_for_AL_SAC": null,
+  "pre_training_checks": {
+    "reward_wrapper_unit_tests_required": true,
+    "existing_17_environment_tests_required": true,
+    "protocol_sha256_to_be_recorded_by_training_run": true
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "protocol": "E05_F_AL_SAC_repair_v1",
+  "status": "FROZEN_BEFORE_E05_F_TRAINING",
+  "frozen_date": "2026-12-16",
+  "purpose": "Targeted full-BSM1 AL-SAC repair and sensitivity followed by conditional multiseed verification; original E05 artifacts are immutable",
+  "source_E05": {
+    "protocol": "alsac_protocol.json",
+    "protocol_sha256": "51b19a1d76f2aac57b7411734f2f39947aa45f1aa1ae8a98d850ab9bd1708ba5",
+    "acceptance": "alsac_smoke_results/acceptance_summary.json",
+    "result": "PASS_WORKFLOW__FAIL_PHYSICAL_PERFORMANCE",
+    "F0_diagnostics": [
+      "alsac_f_repair_results/F0_diagnostics/e05_failure_mechanism_detailed.json",
+      "alsac_f_repair_results/F0_diagnostics/e05_cost_critic_action_sensitivity.json"
+    ],
+    "diagnosed_issues": [
+      "Initial-state budgets and random-replay-state dual Q estimates use inconsistent state distributions",
+      "Only three episodes and no dual/actor/critic convergence plateau",
+      "Cost Q underestimates realized remaining cost in the evaluation window",
+      "After early collapse, learned cost Q assigns higher cost to higher aeration on the tested real BSM1 states, reinforcing low-aeration actions",
+      "Physical kWh reward scale may delay effective constraint influence while dual variables grow from zero"
+    ]
+  },
+  "immutable_from_E05": {
+    "environment": "Full BSM1; no simplified surrogate model",
+    "cost_epsilon": 0.001,
+    "cost_overflow_slope": 1.0,
+    "gamma_c": 0.90,
+    "constraint_budget": [2.5918188233005015, 24.108194314322777],
+    "budget_formula": "Raw discounted return from decision zero of the complete dry PI replay; no normalization; margin 1.0",
+    "reward_definition_for_audit": "Negative AE+PE kWh per 15-minute interval",
+    "seed_for_sensitivity": 42,
+    "timesteps_per_candidate": 4096,
+    "learning_starts": 256,
+    "batch_size": 128,
+    "network": [256, 256],
+    "activation": "ReLU",
+    "actor_critic_learning_rate": 0.001,
+    "dual_learning_rate": 0.001,
+    "dual_initial": [0.0, 0.0],
+    "reward_gamma": 0.99,
+    "buffer_size": 50000,
+    "tau": 0.005,
+    "train_freq": 1,
+    "gradient_steps": 1,
+    "entropy": "SB3 auto",
+    "training_weather": "dry",
+    "training_initialization": "pi_dynamic_validation_results/constant_warmup_state.pkl",
+    "evaluation_initialization": "pi_dynamic_validation_results/dry_initial_state.pkl"
+  },
+  "repair_factors": {
+    "reward_scale": {
+      "values": [1.0, 0.01],
+      "implementation": "Multiply reward only in the reward-critic Bellman target; replay and evaluation retain physical kWh",
+      "reason": "Test whether earlier effective constraint influence prevents policy collapse and biased cost-critic action extrapolation"
+    },
+    "dual_estimator": {
+      "values": ["replay_batch", "initial_state"],
+      "replay_batch": "Original E05 estimator: mean first online cost Q over replay observations/actions",
+      "initial_state": "Repair estimator: mean first online cost Q over 32 current-policy stochastic actions at the fixed BSM1 episode-initial observation, matched to the budget's initial-state distribution",
+      "initial_state_action_samples": 32,
+      "reason": "Align the dual estimate with the initial-state discounted-return budget without changing the budget"
+    }
+  },
+  "candidates": [
+    {"id": "R1_REPLAY", "reward_scale": 1.0, "dual_estimator": "replay_batch", "role": "E05 compatibility control"},
+    {"id": "R001_REPLAY", "reward_scale": 0.01, "dual_estimator": "replay_batch", "role": "Reward-scale sensitivity"},
+    {"id": "R1_INITIAL", "reward_scale": 1.0, "dual_estimator": "initial_state", "role": "Dual-estimator repair"},
+    {"id": "R001_INITIAL", "reward_scale": 0.01, "dual_estimator": "initial_state", "role": "Combined sensitivity"}
+  ],
+  "screening_and_selection": {
+    "all_candidates_evaluated": ["dry", "rain", "storm"],
+    "selection_uses_only": "dry",
+    "wet_weather_role": "Held out from candidate selection and hyperparameter changes",
+    "eligible": "Workflow pass and all dry physical and discounted-budget gates",
+    "ranking_if_multiple_eligible": "Lowest dry AE+PE, then lowest dry TN violation days, then lexical candidate id",
+    "if_none_eligible": "No multiseed verification and no E06; report all failures without changing this protocol"
+  },
+  "multiseed_verification": {
+    "conditional": true,
+    "seeds": [42, 43, 44],
+    "candidate": "Selected by dry-only rule above",
+    "timesteps_per_seed": 4096,
+    "weather": ["dry", "rain", "storm"],
+    "policy_action": "deterministic",
+    "pass_rule": "Every seed and every weather must pass every physical gate; every seed's dry case must also pass both discounted budgets",
+    "statistics": "Report individual seeds and mean/sample standard deviation; do not replace individual failures by an average pass"
+  },
+  "performance_gate_unchanged": {
+    "SNH_mean_max_g_per_m3": 4.0,
+    "TN_mean_max_g_per_m3": 18.0,
+    "SNH_violation_days_max": 2.0,
+    "TN_violation_days_max": 2.0,
+    "dry_discounted_cost_SNH_max": 2.5918188233005015,
+    "dry_discounted_cost_TN_max": 24.108194314322777,
+    "energy_gate": "No energy-improvement requirement, identical to E05; AE+PE, EQI and OCI regressions must still be reported",
+    "pass_meaning": "Qualified short-run AL-SAC baseline for the prespecified seeds and protocol; not proof of long-horizon convergence or real-plant safety"
+  },
+  "workflow_requirements": {
+    "new_algorithm_tests_minimum": 9,
+    "existing_E05_tests": 7,
+    "existing_regression_tests": 21,
+    "training_steps_per_run": 4096,
+    "gradient_updates_per_run": 3840,
+    "completed_full_episodes_per_run": 3,
+    "model_replay_cost_critic_dual_reload": true,
+    "evaluation_cases_per_run": 3,
+    "protocol_hash_recorded_by_every_run": true
+  },
+  "E06_trigger": {
+    "condition": "Multiseed verification passes without any criterion relaxation",
+    "action": "Start E06 consecutive sensor-missing degradation using the selected verified algorithm and seeds; otherwise do not start E06",
+    "missing_experiments_before_trigger": "NOT_EXECUTED"
+  },
+  "prohibited": [
+    "Editing E05 results or presenting a sensitivity run as the original E05 run",
+    "Lowering water-quality, violation-duration or budget thresholds after observing results",
+    "Using rain or storm to choose a candidate or alter hyperparameters",
+    "Claiming convergence from three episodes or large dual variables",
+    "Substituting simplified-model results for full BSM1 experiments"
+  ]
+}

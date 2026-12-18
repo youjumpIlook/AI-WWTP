@@ -1,0 +1,28 @@
+test_antiwindup_state_accumulates (test_controllers.AccumulatingPIDTest.test_antiwindup_state_accumulates) ... ok
+test_integral_accumulates_across_steps (test_controllers.AccumulatingPIDTest.test_integral_accumulates_across_steps) ... ok
+test_chunked_constant_run_matches_continuous (test_closed_loop.ClosedLoopAdapterTests.test_chunked_constant_run_matches_continuous) ... ok
+test_external_action_bounds_targets_and_pid_isolation (test_closed_loop.ClosedLoopAdapterTests.test_external_action_bounds_targets_and_pid_isolation) ... ok
+test_official_noise_columns_and_sno2_range (test_closed_loop.ClosedLoopAdapterTests.test_official_noise_columns_and_sno2_range) ... ok
+test_snapshot_restore_replays_identical_trajectory (test_closed_loop.ClosedLoopAdapterTests.test_snapshot_restore_replays_identical_trajectory) ... ok
+test_transfer_state_is_independent_of_source (test_closed_loop.ClosedLoopAdapterTests.test_transfer_state_is_independent_of_source) ... ok
+test_zero_noise_mode_has_two_zero_channels (test_closed_loop.ClosedLoopAdapterTests.test_zero_noise_mode_has_two_zero_channels) ... ok
+test_action_mapping_boundaries_clipping_and_validation (test_gym_env.GymEnvironmentTests.test_action_mapping_boundaries_clipping_and_validation) ... ok
+test_environment_snapshot_restores_plant_history_and_rng (test_gym_env.GymEnvironmentTests.test_environment_snapshot_restores_plant_history_and_rng) ... ok
+test_explicit_consecutive_missing_mask_hold_age_and_recovery (test_gym_env.GymEnvironmentTests.test_explicit_consecutive_missing_mask_hold_age_and_recovery) ... ok
+test_external_environment_matches_direct_adapter_exactly (test_gym_env.GymEnvironmentTests.test_external_environment_matches_direct_adapter_exactly) ... ok
+test_gymnasium_api_episode_and_frame_stack (test_gym_env.GymEnvironmentTests.test_gymnasium_api_episode_and_frame_stack) ... /tmp/wwtp-sac-deps/gymnasium/utils/env_checker.py:229: UserWarning: [33mWARN: A Box observation space maximum value is -infinity. This is probably too high.[0m
+  logger.warn(
+ok
+test_invalid_environment_configuration_is_rejected (test_gym_env.GymEnvironmentTests.test_invalid_environment_configuration_is_rejected) ... ok
+test_pi_mode_ignores_actions_and_matches_direct_adapter (test_gym_env.GymEnvironmentTests.test_pi_mode_ignores_actions_and_matches_direct_adapter) ... ok
+test_reward_is_negative_interval_energy_and_cost_parameters_are_explicit (test_gym_env.GymEnvironmentTests.test_reward_is_negative_interval_energy_and_cost_parameters_are_explicit) ... ok
+test_seeded_stochastic_missingness_and_reset_are_reproducible (test_gym_env.GymEnvironmentTests.test_seeded_stochastic_missingness_and_reset_are_reproducible) ... ok
+test_below_limit_has_zero_water_quality_credit (test_reward_wrappers.RewardWrapperTests.test_below_limit_has_zero_water_quality_credit) ... ok
+test_negative_weights_are_rejected (test_reward_wrappers.RewardWrapperTests.test_negative_weights_are_rejected) ... ok
+test_positive_normalized_violation_formula (test_reward_wrappers.RewardWrapperTests.test_positive_normalized_violation_formula) ... ok
+test_wrapper_preserves_energy_audit_and_accumulates_shaped_return (test_reward_wrappers.RewardWrapperTests.test_wrapper_preserves_energy_audit_and_accumulates_shaped_return) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 8.977s
+
+OK

@@ -1,0 +1,12 @@
+test_frozen_protocol_budget_matches_pi_replay (test_alsac.TestALSACModel.test_frozen_protocol_budget_matches_pi_replay) ... ok
+test_learn_save_reload_policy_cost_dual_and_replay (test_alsac.TestALSACModel.test_learn_save_reload_policy_cost_dual_and_replay) ... ok
+test_twin_cost_critics_targets_and_budget (test_alsac.TestALSACModel.test_twin_cost_critics_targets_and_budget) ... ok
+test_actor_lagrangian_sign_and_zero_dual_reduction (test_alsac.TestCostReplayAndTargets.test_actor_lagrangian_sign_and_zero_dual_reduction) ... ok
+test_conservative_cost_target_max_and_terminal_mask (test_alsac.TestCostReplayAndTargets.test_conservative_cost_target_max_and_terminal_mask) ... ok
+test_cost_order_and_timeout_done_semantics (test_alsac.TestCostReplayAndTargets.test_cost_order_and_timeout_done_semantics) ... ok
+test_dual_batch_mean_budget_sign_and_projection (test_alsac.TestCostReplayAndTargets.test_dual_batch_mean_budget_sign_and_projection) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.068s
+
+OK

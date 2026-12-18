@@ -1,0 +1,134 @@
+{
+  "contract": "BSM1_Gymnasium_v1",
+  "status": "PASS_PROVISIONAL__E04_SAC_TN_FAIL__E05_AL_SAC_WORKFLOW_PASS_PHYSICAL_PERFORMANCE_FAIL__FORMAL_TRAINING_FROZEN",
+  "updated": "2026-12-16",
+  "paper_source": {
+    "citation": "Sobhani et al. (2026), Constraint-aware reinforcement learning for energy-efficient and regulation-compliant wastewater treatment",
+    "doi": "10.1016/j.eswa.2026.132705",
+    "local_pdf": "../../../literature/AL-SAC_Sobhani_2026.pdf",
+    "verification": "Full text checked locally; facts and project choices are separated below"
+  },
+  "paper_verified": {
+    "action": {
+      "size": 4,
+      "physical_variables": ["KLa3", "KLa4", "KLa5", "Qintr/Qin"],
+      "physical_bounds": [[0.0, 350.0], [0.0, 350.0], [0.0, 350.0], [0.0, 5.0]],
+      "kla_units": "d^-1"
+    },
+    "observation": {
+      "size": 8,
+      "order": [
+        "sin(2*pi*t)", "cos(2*pi*t)", "influent_SNH",
+        "reactor3_SNH", "reactor4_SNH", "reactor5_SNH",
+        "effluent_SNH-4", "effluent_TN-18"
+      ],
+      "time_unit": "day",
+      "frame_stack": 8,
+      "frame_order": "oldest to newest",
+      "history_hours": 2
+    },
+    "decision_interval_minutes": 15,
+    "episode_days": 14,
+    "episode_reset": "predefined steady state",
+    "constraints": {
+      "variables": ["effluent_SNH", "effluent_TN"],
+      "limits_g_per_m3": [4.0, 18.0],
+      "cost_form": "normalized log-barrier below limit and linear overflow penalty above limit"
+    },
+    "reward": "negative aeration and pumping energy terms; exact implementation scaling is not fully reported",
+    "hyperparameters": {
+      "reward_discount": "SB3 v2.3 default",
+      "cost_discount": 0.9,
+      "actor_learning_rate": 0.001,
+      "critic_learning_rate": 0.001,
+      "dual_learning_rate": 0.001,
+      "batch_size": 128,
+      "hidden_layers": [256, 256],
+      "activation": "ReLU",
+      "cost_critic_output": "linear",
+      "optimizer_and_entropy_schedule": "SB3 v2.3 defaults"
+    }
+  },
+  "project_interface": {
+    "gymnasium_version": "1.2.2",
+    "normalized_action_space": "Box(-1, 1, shape=(4,), dtype=float32); finite inputs are clipped to [-1,1]",
+    "normalized_to_physical": "low + 0.5*(action+1)*(high-low)",
+    "control_modes": {
+      "pi": "Validate but ignore external actions; call the validated OfficialBSM1CL.step path",
+      "external": "Call OfficialBSM1CL.step_external with the mapped physical action"
+    },
+    "actuator_semantics": {
+      "KLa3_KLa4": "Applied directly because BSM1 provides no corresponding actuator states",
+      "KLa5": "Target passes through the official KLa5 actuator each one-minute step",
+      "Qintr": "Held ratio times current interpolated influent Q at each one-minute step; target passes through the official Qintr actuator",
+      "bounds_note": "Bounds constrain commands; first-order actuator outputs are not additionally clipped"
+    },
+    "integration": {
+      "step_minutes": 1,
+      "steps_per_decision": 15,
+      "full_episode_integration_steps": 20160,
+      "full_episode_decisions": 1344,
+      "termination": "terminated=False; truncated=True at the 14-day time limit"
+    },
+    "observation_modes": {
+      "paper": "float32 Box with shape (8,8)",
+      "missing": {
+        "values": "float32 (8,8), last valid raw observation held channel-wise",
+        "valid_mask": "int8 (8,8), one for valid and zero for missing",
+        "missing_age_days": "float32 (8,8), age at each captured frame; increases by 1/96 per missing decision and resets to zero on recovery",
+        "reset": "Eight copies of one valid initial observation; missingness begins after the first action",
+        "true_values": "Current true raw observation is exposed in info for evaluation only, never inserted into a missing policy frame",
+        "explicit_intervals": "Channel-specific half-open [start_day,end_day) intervals",
+        "stochastic": "Seeded per-channel start/continue Markov process for consecutive missing segments"
+      }
+    },
+    "reward": {
+      "formula": "-sum_{15 one-minute steps}((AE_kWh_per_day + PE_kWh_per_day) * (1/1440 day))",
+      "unit": "negative kWh per 15-minute decision interval",
+      "status": "PROJECT_FROZEN_PHYSICAL_UNIT_CHOICE_NOT_PAPER_SCALING"
+    },
+    "cost": {
+      "info_fields": ["cost", "constraint_limits", "constraint_excess_normalized", "effluent_snh", "effluent_tn"],
+      "epsilon": 0.001,
+      "overflow_slope": 1.0,
+      "status": "PROJECT_FROZEN_IN_E05_PROTOCOL_NOT_REPORTED_BY_PAPER",
+      "constraint_budget": {"d_SNH": 2.5918188233005015, "d_TN": 24.108194314322777},
+      "al_sac_gate": "E05 workflow passed but physical performance failed in all weather; formal training remains frozen and no in-place retuning is allowed"
+    },
+    "snapshot": "Plant, sensors, actuators, PID states, frame histories, last-valid observations, missing ages, Markov states, decision index, episode return and NumPy RNG state",
+    "initialization": {
+      "training_default": "pi_dynamic_validation_results/constant_warmup_state.pkl",
+      "official_weather_evaluation": "pi_dynamic_validation_results/dry_initial_state.pkl"
+    }
+  },
+  "paper_not_fully_reported": [
+    "Constraint budgets d_i",
+    "Log-barrier epsilon and overflow slope k",
+    "Total training steps",
+    "Exact reward implementation scaling",
+    "All implementation details required for a strict reproduction"
+  ],
+  "acceptance": {
+    "unit_tests": 17,
+    "unit_test_status": "PASS",
+    "gymnasium_api_check": "PASS",
+    "external_short_trajectory": "Bitwise equal to direct OfficialBSM1CL.step_external",
+    "full_dry_pi_replay": {
+      "status": "PASS_PROVISIONAL",
+      "decisions": 1344,
+      "integration_steps": 20160,
+      "evaluation_samples": 672,
+      "metrics_compared": 35,
+      "all_metrics_bitwise_equal_to_E03": true,
+      "max_absolute_metric_difference": 0.0,
+      "results": "gym_validation_results/pi_equivalence_summary.json"
+    },
+    "note": "Interface and project-level PI equivalence acceptance passed. Energy-only SAC collapsed; shaped SAC v1 met SNH but failed TN gates. E05 AL-SAC passed seven algorithm tests, 21 regressions, training and complete reload checks, but its short policy failed physical water-quality gates in all weather. No formal multiseed training or qualified AL-SAC baseline is accepted.",
+    "sac_smoke_results": "sac_smoke_results/artifact_validation.json",
+    "sac_shaped_smoke_results": "sac_shaped_smoke_results/acceptance_summary.json",
+    "shaped_reward_note": "Water-quality shaping is implemented by a wrapper and does not alter the base environment's physical energy reward",
+    "al_sac_smoke_results": "alsac_smoke_results/acceptance_summary.json",
+    "al_sac_failure_analysis": "alsac_smoke_results/failure_analysis.json",
+    "al_sac_protocol_sha256": "51b19a1d76f2aac57b7411734f2f39947aa45f1aa1ae8a98d850ab9bd1708ba5"
+  }
+}

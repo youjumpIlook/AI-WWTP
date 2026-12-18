@@ -1,0 +1,11 @@
+# SAC workflow smoke runtime (Python 3.12, CPU)
+# The E04 interface contract remains tested with Gymnasium 1.2.2.
+# Gymnasium 0.29.1 is required here for Stable-Baselines3 2.3.0 compatibility.
+bsm2-python==0.0.16
+gymnasium==0.29.1
+stable_baselines3==2.3.0
+torch==2.8.0
+numpy==2.5.5
+scipy==1.18.1
+numba==0.68.1
+control==0.10.2
